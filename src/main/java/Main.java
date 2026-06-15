@@ -101,7 +101,7 @@ public class Main {
             if (executablePath != null) {
 
                 List<String> command = new ArrayList<>();
-                command.add(executablePath);
+                command.add(cmd);
 
                 for (int i = 1; i < parts.length; i++) {
                     command.add(parts[i]);
