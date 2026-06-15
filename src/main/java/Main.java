@@ -34,21 +34,31 @@ public class Main {
                 continue;
             }
 
-            if (cmd.equals("cd")) {
-                if (parts.length < 2) continue;
+           if (cmd.equals("cd")) {
+    if (parts.length < 2) continue;
 
-                String target = parts[1];
-                File dir = target.startsWith("/")
-                        ? new File(target)
-                        : new File(cwd, target);
+    String target = parts[1];
 
-                if (dir.exists() && dir.isDirectory()) {
-                    cwd = dir.getCanonicalPath();
-                } else {
-                    System.out.println("cd: " + target + ": No such file or directory");
-                }
-                continue;
-            }
+    if (target.equals("~")) {
+        target = System.getenv("HOME");
+    }
+
+    File dir;
+
+    if (target.startsWith("/")) {
+        dir = new File(target);
+    } else {
+        dir = new File(cwd, target);
+    }
+
+    if (dir.exists() && dir.isDirectory()) {
+        cwd = dir.getCanonicalPath();
+    } else {
+        System.out.println("cd: " + parts[1] + ": No such file or directory");
+    }
+
+    continue;
+}
 
             if (cmd.equals("type")) {
                 if (parts.length < 2) continue;
