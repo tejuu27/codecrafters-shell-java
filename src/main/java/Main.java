@@ -54,6 +54,10 @@ public class Main {
                 }
                 continue;
             }
+            if (cmd.equals("pwd")) {
+            System.out.println(System.getProperty("user.dir"));
+            continue;
+            }
 
             String pathEnv = System.getenv("PATH");
 if (pathEnv == null) pathEnv = "";
