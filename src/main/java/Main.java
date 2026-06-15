@@ -56,37 +56,43 @@ public class Main {
             }
 
             String pathEnv = System.getenv("PATH");
-            if (pathEnv == null) pathEnv = "";
+if (pathEnv == null) pathEnv = "";
 
-            String[] paths = pathEnv.split(File.pathSeparator);
+String[] paths = pathEnv.split(File.pathSeparator);
 
-            String executablePath = null;
+String executablePath = null;
 
-            for (String dir : paths) {
-                File file = new File(dir, cmd);
+for (String dir : paths) {
+    File file = new File(dir, cmd);
 
-                if (file.exists() && file.canExecute()) {
-                    executablePath = file.getAbsolutePath();
-                    break;
-                }
-            }
+    if (file.exists() && file.canExecute()) {
+        executablePath = file.getAbsolutePath();
+        break;
+    }
+}
 
-            if (executablePath != null) {
-                List<String> command = new ArrayList<>();
-                command.add(executablePath);
+if (executablePath != null) {
 
-                for (int i = 1; i < parts.length; i++) {
-                    command.add(parts[i]);
-                }
+    List<String> command = new ArrayList<>();
 
-                ProcessBuilder pb = new ProcessBuilder(command);
-                pb.inheritIO(); 
+    command.add(cmd);
 
-                Process process = pb.start();
-                process.waitFor();
-            } else {
-                System.out.println(input + ": command not found");
-            }
+    for (int i = 1; i < parts.length; i++) {
+        command.add(parts[i]);
+    }
+
+    ProcessBuilder pb = new ProcessBuilder(command);
+
+    pb.directory(new File(executablePath).getParentFile());
+
+    pb.inheritIO();
+
+    Process process = pb.start();
+    process.waitFor();
+
+} else {
+    System.out.println(input + ": command not found");
+}
         }
     }
 }
