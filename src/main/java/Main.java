@@ -11,6 +11,12 @@ public class Main {
                 break;
             }
 
+            if (input.startsWith("echo ")) {
+                System.out.println(input.substring(5));
+                continue;
+            }
+
+
             System.out.println(input + ": command not found");
         }
     }
