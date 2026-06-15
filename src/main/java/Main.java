@@ -27,9 +27,9 @@ public class Main {
             if (cmd.equals("type")) {
                 String name = parts[1];
 
-                if (name.equals("echo") || name.equals("exit") || name.equals("type")) {
+                if (name.equals("echo") || name.equals("exit") || name.equals("type") || name.equals("pwd")) {
                     System.out.println(name + " is a shell builtin");
-                    continue;
+                     continue;
                 }
 
                 String pathEnv = System.getenv("PATH");
