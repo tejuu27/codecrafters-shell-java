@@ -6,17 +6,24 @@ public class Main {
     List<String> tokens = new ArrayList<>();
 
     StringBuilder current = new StringBuilder();
+
     boolean inSingleQuote = false;
+    boolean inDoubleQuote = false;
 
     for (int i = 0; i < input.length(); i++) {
         char ch = input.charAt(i);
 
-        if (ch == '\'') {
+        if (ch == '\'' && !inDoubleQuote) {
             inSingleQuote = !inSingleQuote;
             continue;
         }
 
-        if (Character.isWhitespace(ch) && !inSingleQuote) {
+        if (ch == '"' && !inSingleQuote) {
+            inDoubleQuote = !inDoubleQuote;
+            continue;
+        }
+
+        if (Character.isWhitespace(ch) && !inSingleQuote && !inDoubleQuote) {
             if (current.length() > 0) {
                 tokens.add(current.toString());
                 current.setLength(0);
