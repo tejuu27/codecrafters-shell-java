@@ -23,6 +23,14 @@ public class Main {
             continue;
         }
 
+        if (ch == '\\' && !inSingleQuote && !inDoubleQuote) {
+            if (i + 1 < input.length()) {
+                current.append(input.charAt(i + 1));
+                i++;
+            }
+            continue;
+        }
+
         if (Character.isWhitespace(ch) && !inSingleQuote && !inDoubleQuote) {
             if (current.length() > 0) {
                 tokens.add(current.toString());
