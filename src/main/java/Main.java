@@ -2,6 +2,36 @@ import java.io.File;
 import java.util.*;
 
 public class Main {
+    private static List<String> parseInput(String input) {
+    List<String> tokens = new ArrayList<>();
+
+    StringBuilder current = new StringBuilder();
+    boolean inSingleQuote = false;
+
+    for (int i = 0; i < input.length(); i++) {
+        char ch = input.charAt(i);
+
+        if (ch == '\'') {
+            inSingleQuote = !inSingleQuote;
+            continue;
+        }
+
+        if (Character.isWhitespace(ch) && !inSingleQuote) {
+            if (current.length() > 0) {
+                tokens.add(current.toString());
+                current.setLength(0);
+            }
+        } else {
+            current.append(ch);
+        }
+    }
+
+    if (current.length() > 0) {
+        tokens.add(current.toString());
+    }
+
+    return tokens;
+}
     public static void main(String[] args) throws Exception {
 
         Scanner sc = new Scanner(System.in);
@@ -13,17 +43,22 @@ public class Main {
             String input = sc.nextLine().trim();
             if (input.isEmpty()) continue;
 
-            String[] parts = input.split("\\s+");
-            String cmd = parts[0];
+            List<String> parts = parseInput(input);
+
+            if (parts.isEmpty()) {
+                 continue;
+            }
+
+            String cmd = parts.get(0);
 
             if (cmd.equals("exit")) {
                 break;
             }
 
             if (cmd.equals("echo")) {
-                for (int i = 1; i < parts.length; i++) {
-                    System.out.print(parts[i]);
-                    if (i < parts.length - 1) System.out.print(" ");
+                for (int i = 1; i < parts.size(); i++) {
+                    System.out.print(parts.get(i));
+                    if (i < parts.size() - 1) System.out.print(" ");
                 }
                 System.out.println();
                 continue;
@@ -35,9 +70,9 @@ public class Main {
             }
 
            if (cmd.equals("cd")) {
-    if (parts.length < 2) continue;
+    if (parts.size() < 2) continue;
 
-    String target = parts[1];
+    String target = parts.get(1);
 
     if (target.equals("~")) {
         target = System.getenv("HOME");
@@ -54,16 +89,16 @@ public class Main {
     if (dir.exists() && dir.isDirectory()) {
         cwd = dir.getCanonicalPath();
     } else {
-        System.out.println("cd: " + parts[1] + ": No such file or directory");
+        System.out.println("cd: " + parts.get(1) + ": No such file or directory");
     }
 
     continue;
 }
 
             if (cmd.equals("type")) {
-                if (parts.length < 2) continue;
+                if (parts.size() < 2) continue;
 
-                String name = parts[1];
+                String name = parts.get(1);
 
                 if (name.equals("echo") || name.equals("exit") || name.equals("type")
                         || name.equals("pwd") || name.equals("cd")) {
@@ -113,8 +148,8 @@ public class Main {
                 List<String> command = new ArrayList<>();
                 command.add(cmd);
 
-                for (int i = 1; i < parts.length; i++) {
-                    command.add(parts[i]);
+                for (int i = 1; i < parts.size(); i++) {
+                    command.add(parts.get(i));
                 }
 
                 ProcessBuilder pb = new ProcessBuilder(command);
