@@ -2,9 +2,8 @@ import java.io.File;
 import java.util.*;
 
 public class Main {
-    private static List<String> parseInput(String input) {
+   private static List<String> parseInput(String input) {
     List<String> tokens = new ArrayList<>();
-
     StringBuilder current = new StringBuilder();
 
     boolean inSingleQuote = false;
@@ -23,37 +22,38 @@ public class Main {
             continue;
         }
 
-       if (ch == '\\') {
+        if (ch == '\\') {
 
-    if (!inSingleQuote && !inDoubleQuote) {
-        if (i + 1 < input.length()) {
-            current.append(input.charAt(i + 1));
-            i++;
-        }
-        continue;
-    }
-
-    if (inSingleQuote) {
-        current.append('\\');
-        continue;
-    }
-
-    if (inDoubleQuote) {
-        if (i + 1 < input.length()) {
-            char next = input.charAt(i + 1);
-
-            if (next == '"' || next == '\\') {
-                current.append(next);
-                i++;
-            } else {
-                current.append('\\');
+            if (!inSingleQuote && !inDoubleQuote) {
+                if (i + 1 < input.length()) {
+                    current.append(input.charAt(i + 1));
+                    i++;
+                }
+                continue;
             }
-        } else {
-            current.append('\\');
+
+            if (inSingleQuote) {
+                current.append('\\');
+                continue;
+            }
+
+            if (inDoubleQuote) {
+                if (i + 1 < input.length()) {
+                    char next = input.charAt(i + 1);
+
+                    if (next == '"' || next == '\\') {
+                        current.append(next);
+                        i++;
+                    } else {
+                        current.append('\\');
+                    }
+                } else {
+                    current.append('\\');
+                }
+                continue;
+            }
         }
-        continue;
-    }
-}
+
         if (Character.isWhitespace(ch) && !inSingleQuote && !inDoubleQuote) {
             if (current.length() > 0) {
                 tokens.add(current.toString());
