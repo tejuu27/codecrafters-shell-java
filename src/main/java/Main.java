@@ -2,6 +2,21 @@ import java.io.File;
 import java.util.*;
 
 public class Main {
+    private static int jobCounter = 0;
+    private static final List<Job> backgroundJobs = new ArrayList<>();
+
+    private static class Job {
+        int number;
+        Process process;
+        String command;
+
+        Job(int number, Process process, String command) {
+            this.number = number;
+            this.process = process;
+            this.command = command;
+        }
+    }
+
     private static List<String> parseInput(String input) {
         List<String> tokens = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -84,6 +99,16 @@ public class Main {
                 continue;
 
             List<String> parts = parseInput(input);
+
+            if (parts.isEmpty()) {
+                continue;
+            }
+
+            boolean background = false;
+            if (parts.get(parts.size() - 1).equals("&")) {
+                background = true;
+                parts.remove(parts.size() - 1);
+            }
 
             if (parts.isEmpty()) {
                 continue;
@@ -289,7 +314,14 @@ public class Main {
 
                 pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                 Process process = pb.start();
-                process.waitFor();
+
+                if (background) {
+                    jobCounter++;
+                    backgroundJobs.add(new Job(jobCounter, process, String.join(" ", command)));
+                    System.out.println("[" + jobCounter + "] " + process.pid());
+                } else {
+                    process.waitFor();
+                }
             } else {
                 System.out.println(input + ": command not found");
             }
