@@ -2,74 +2,75 @@ import java.io.File;
 import java.util.*;
 
 public class Main {
-   private static List<String> parseInput(String input) {
-    List<String> tokens = new ArrayList<>();
-    StringBuilder current = new StringBuilder();
+    private static List<String> parseInput(String input) {
+        List<String> tokens = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
 
-    boolean inSingleQuote = false;
-    boolean inDoubleQuote = false;
+        boolean inSingleQuote = false;
+        boolean inDoubleQuote = false;
 
-    for (int i = 0; i < input.length(); i++) {
-        char ch = input.charAt(i);
+        for (int i = 0; i < input.length(); i++) {
+            char ch = input.charAt(i);
 
-        if (ch == '\'' && !inDoubleQuote) {
-            inSingleQuote = !inSingleQuote;
-            continue;
-        }
-
-        if (ch == '"' && !inSingleQuote) {
-            inDoubleQuote = !inDoubleQuote;
-            continue;
-        }
-
-        if (ch == '\\') {
-
-            if (!inSingleQuote && !inDoubleQuote) {
-                if (i + 1 < input.length()) {
-                    current.append(input.charAt(i + 1));
-                    i++;
-                }
+            if (ch == '\'' && !inDoubleQuote) {
+                inSingleQuote = !inSingleQuote;
                 continue;
             }
 
-            if (inSingleQuote) {
-                current.append('\\');
+            if (ch == '"' && !inSingleQuote) {
+                inDoubleQuote = !inDoubleQuote;
                 continue;
             }
 
-            if (inDoubleQuote) {
-                if (i + 1 < input.length()) {
-                    char next = input.charAt(i + 1);
+            if (ch == '\\') {
 
-                    if (next == '"' || next == '\\') {
-                        current.append(next);
+                if (!inSingleQuote && !inDoubleQuote) {
+                    if (i + 1 < input.length()) {
+                        current.append(input.charAt(i + 1));
                         i++;
+                    }
+                    continue;
+                }
+
+                if (inSingleQuote) {
+                    current.append('\\');
+                    continue;
+                }
+
+                if (inDoubleQuote) {
+                    if (i + 1 < input.length()) {
+                        char next = input.charAt(i + 1);
+
+                        if (next == '"' || next == '\\') {
+                            current.append(next);
+                            i++;
+                        } else {
+                            current.append('\\');
+                        }
                     } else {
                         current.append('\\');
                     }
-                } else {
-                    current.append('\\');
+                    continue;
                 }
-                continue;
+            }
+
+            if (Character.isWhitespace(ch) && !inSingleQuote && !inDoubleQuote) {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+            } else {
+                current.append(ch);
             }
         }
 
-        if (Character.isWhitespace(ch) && !inSingleQuote && !inDoubleQuote) {
-            if (current.length() > 0) {
-                tokens.add(current.toString());
-                current.setLength(0);
-            }
-        } else {
-            current.append(ch);
+        if (current.length() > 0) {
+            tokens.add(current.toString());
         }
+
+        return tokens;
     }
 
-    if (current.length() > 0) {
-        tokens.add(current.toString());
-    }
-
-    return tokens;
-}
     public static void main(String[] args) throws Exception {
 
         Scanner sc = new Scanner(System.in);
@@ -79,25 +80,37 @@ public class Main {
             System.out.print("$ ");
 
             String input = sc.nextLine().trim();
-            if (input.isEmpty()) continue;
+            if (input.isEmpty())
+                continue;
 
             List<String> parts = parseInput(input);
 
             if (parts.isEmpty()) {
-                 continue;
+                continue;
             }
 
             String redirectFile = null;
+            String errorRedirectFile = null;
 
             for (int i = 0; i < parts.size(); i++) {
+
                 if (parts.get(i).equals(">") || parts.get(i).equals("1>")) {
                     redirectFile = parts.get(i + 1);
 
-                parts.remove(i + 1);
-                parts.remove(i);
+                    parts.remove(i + 1);
+                    parts.remove(i);
 
-                break;
-               }
+                    break;
+                }
+
+                if (parts.get(i).equals("2>")) {
+                    errorRedirectFile = parts.get(i + 1);
+
+                    parts.remove(i + 1);
+                    parts.remove(i);
+
+                    break;
+                }
             }
 
             String cmd = parts.get(0);
@@ -108,61 +121,62 @@ public class Main {
 
             if (cmd.equals("echo")) {
 
-    StringBuilder output = new StringBuilder();
+                StringBuilder output = new StringBuilder();
 
-    for (int i = 1; i < parts.size(); i++) {
-        output.append(parts.get(i));
+                for (int i = 1; i < parts.size(); i++) {
+                    output.append(parts.get(i));
 
-        if (i < parts.size() - 1) {
-            output.append(" ");
-        }
-    }
+                    if (i < parts.size() - 1) {
+                        output.append(" ");
+                    }
+                }
 
-    if (redirectFile != null) {
-        java.nio.file.Files.writeString(
-                java.nio.file.Path.of(redirectFile),
-                output.toString() + "\n"
-        );
-    } else {
-        System.out.println(output);
-    }
+                if (redirectFile != null) {
+                    java.nio.file.Files.writeString(
+                            java.nio.file.Path.of(redirectFile),
+                            output.toString() + "\n");
+                } else {
+                    System.out.println(output);
+                }
 
-    continue;
-}
+                continue;
+            }
 
             if (cmd.equals("pwd")) {
                 System.out.println(cwd);
                 continue;
             }
 
-           if (cmd.equals("cd")) {
-    if (parts.size() < 2) continue;
+            if (cmd.equals("cd")) {
+                if (parts.size() < 2)
+                    continue;
 
-    String target = parts.get(1);
+                String target = parts.get(1);
 
-    if (target.equals("~")) {
-        target = System.getenv("HOME");
-    }
+                if (target.equals("~")) {
+                    target = System.getenv("HOME");
+                }
 
-    File dir;
+                File dir;
 
-    if (target.startsWith("/")) {
-        dir = new File(target);
-    } else {
-        dir = new File(cwd, target);
-    }
+                if (target.startsWith("/")) {
+                    dir = new File(target);
+                } else {
+                    dir = new File(cwd, target);
+                }
 
-    if (dir.exists() && dir.isDirectory()) {
-        cwd = dir.getCanonicalPath();
-    } else {
-        System.out.println("cd: " + parts.get(1) + ": No such file or directory");
-    }
+                if (dir.exists() && dir.isDirectory()) {
+                    cwd = dir.getCanonicalPath();
+                } else {
+                    System.out.println("cd: " + parts.get(1) + ": No such file or directory");
+                }
 
-    continue;
-}
+                continue;
+            }
 
             if (cmd.equals("type")) {
-                if (parts.size() < 2) continue;
+                if (parts.size() < 2)
+                    continue;
 
                 String name = parts.get(1);
 
@@ -173,7 +187,8 @@ public class Main {
                 }
 
                 String pathEnv = System.getenv("PATH");
-                if (pathEnv == null) pathEnv = "";
+                if (pathEnv == null)
+                    pathEnv = "";
 
                 String[] paths = pathEnv.split(File.pathSeparator);
 
@@ -195,7 +210,8 @@ public class Main {
             }
 
             String pathEnv = System.getenv("PATH");
-            if (pathEnv == null) pathEnv = "";
+            if (pathEnv == null)
+                pathEnv = "";
 
             String[] paths = pathEnv.split(File.pathSeparator);
 
@@ -221,11 +237,16 @@ public class Main {
                 ProcessBuilder pb = new ProcessBuilder(command);
                 pb.directory(new File(cwd));
                 if (redirectFile != null) {
-    pb.redirectOutput(new File(redirectFile));
-    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-} else {
-    pb.inheritIO();
-}
+                    pb.redirectOutput(new File(redirectFile));
+                }
+
+                if (errorRedirectFile != null) {
+                    pb.redirectError(new File(errorRedirectFile));
+                }
+
+                if (redirectFile == null && errorRedirectFile == null) {
+                    pb.inheritIO();
+                }
 
                 Process process = pb.start();
                 process.waitFor();
