@@ -208,6 +208,9 @@ public class Main {
 
                 continue;
             }
+            if (cmd.equals("jobs")) {
+                continue;
+            }
 
             if (cmd.equals("type")) {
                 if (parts.size() < 2)
@@ -216,7 +219,7 @@ public class Main {
                 String name = parts.get(1);
 
                 if (name.equals("echo") || name.equals("exit") || name.equals("type")
-                        || name.equals("pwd") || name.equals("cd")) {
+                        || name.equals("pwd") || name.equals("cd") || name.equals("jobs")) {
                     System.out.println(name + " is a shell builtin");
                     continue;
                 }
