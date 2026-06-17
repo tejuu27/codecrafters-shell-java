@@ -139,6 +139,10 @@ public class Main {
                     System.out.println(output);
                 }
 
+                if (errorRedirectFile != null) {
+                    new File(errorRedirectFile).createNewFile();
+                }
+
                 continue;
             }
 
