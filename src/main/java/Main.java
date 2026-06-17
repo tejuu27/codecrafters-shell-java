@@ -87,6 +87,19 @@ public class Main {
                  continue;
             }
 
+            String redirectFile = null;
+
+            for (int i = 0; i < parts.size(); i++) {
+                if (parts.get(i).equals(">") || parts.get(i).equals("1>")) {
+                    redirectFile = parts.get(i + 1);
+
+                parts.remove(i + 1);
+                parts.remove(i);
+
+                break;
+               }
+            }
+
             String cmd = parts.get(0);
 
             if (cmd.equals("exit")) {
@@ -94,13 +107,28 @@ public class Main {
             }
 
             if (cmd.equals("echo")) {
-                for (int i = 1; i < parts.size(); i++) {
-                    System.out.print(parts.get(i));
-                    if (i < parts.size() - 1) System.out.print(" ");
-                }
-                System.out.println();
-                continue;
-            }
+
+    StringBuilder output = new StringBuilder();
+
+    for (int i = 1; i < parts.size(); i++) {
+        output.append(parts.get(i));
+
+        if (i < parts.size() - 1) {
+            output.append(" ");
+        }
+    }
+
+    if (redirectFile != null) {
+        java.nio.file.Files.writeString(
+                java.nio.file.Path.of(redirectFile),
+                output.toString() + "\n"
+        );
+    } else {
+        System.out.println(output);
+    }
+
+    continue;
+}
 
             if (cmd.equals("pwd")) {
                 System.out.println(cwd);
@@ -192,7 +220,12 @@ public class Main {
 
                 ProcessBuilder pb = new ProcessBuilder(command);
                 pb.directory(new File(cwd));
-                pb.inheritIO();
+                if (redirectFile != null) {
+    pb.redirectOutput(new File(redirectFile));
+    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+} else {
+    pb.inheritIO();
+}
 
                 Process process = pb.start();
                 process.waitFor();
