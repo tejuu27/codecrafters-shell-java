@@ -91,11 +91,23 @@ public class Main {
 
             String redirectFile = null;
             String errorRedirectFile = null;
+            boolean appendOutput = false;
 
             for (int i = 0; i < parts.size(); i++) {
 
                 if (parts.get(i).equals(">") || parts.get(i).equals("1>")) {
                     redirectFile = parts.get(i + 1);
+                    appendOutput = false;
+
+                    parts.remove(i + 1);
+                    parts.remove(i);
+
+                    break;
+                }
+
+                if (parts.get(i).equals(">>") || parts.get(i).equals("1>>")) {
+                    redirectFile = parts.get(i + 1);
+                    appendOutput = true;
 
                     parts.remove(i + 1);
                     parts.remove(i);
@@ -132,9 +144,17 @@ public class Main {
                 }
 
                 if (redirectFile != null) {
-                    java.nio.file.Files.writeString(
-                            java.nio.file.Path.of(redirectFile),
-                            output.toString() + "\n");
+                    if (appendOutput) {
+                        java.nio.file.Files.writeString(
+                                java.nio.file.Path.of(redirectFile),
+                                output.toString() + "\n",
+                                java.nio.file.StandardOpenOption.CREATE,
+                                java.nio.file.StandardOpenOption.APPEND);
+                    } else {
+                        java.nio.file.Files.writeString(
+                                java.nio.file.Path.of(redirectFile),
+                                output.toString() + "\n");
+                    }
                 } else {
                     System.out.println(output);
                 }
@@ -242,7 +262,9 @@ public class Main {
                 pb.directory(new File(cwd));
 
                 pb.redirectOutput(redirectFile != null
-                        ? ProcessBuilder.Redirect.to(new File(redirectFile))
+                        ? (appendOutput
+                                ? ProcessBuilder.Redirect.appendTo(new File(redirectFile))
+                                : ProcessBuilder.Redirect.to(new File(redirectFile)))
                         : ProcessBuilder.Redirect.INHERIT);
 
                 pb.redirectError(errorRedirectFile != null
@@ -250,7 +272,6 @@ public class Main {
                         : ProcessBuilder.Redirect.INHERIT);
 
                 pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
-
                 Process process = pb.start();
                 process.waitFor();
             } else {
