@@ -234,6 +234,9 @@ public class Main {
                 continue;
             }
             if (cmd.equals("jobs")) {
+                for (Job job : backgroundJobs) {
+                    System.out.printf("[%d]+  %-24s%s &%n", job.number, "Running", job.command);
+                }
                 continue;
             }
 
