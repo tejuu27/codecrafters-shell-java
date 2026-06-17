@@ -92,6 +92,7 @@ public class Main {
             String redirectFile = null;
             String errorRedirectFile = null;
             boolean appendOutput = false;
+            boolean appendError = false;
 
             for (int i = 0; i < parts.size(); i++) {
 
@@ -117,6 +118,17 @@ public class Main {
 
                 if (parts.get(i).equals("2>")) {
                     errorRedirectFile = parts.get(i + 1);
+                    appendError = false;
+
+                    parts.remove(i + 1);
+                    parts.remove(i);
+
+                    break;
+                }
+
+                if (parts.get(i).equals("2>>")) {
+                    errorRedirectFile = parts.get(i + 1);
+                    appendError = true;
 
                     parts.remove(i + 1);
                     parts.remove(i);
@@ -162,7 +174,6 @@ public class Main {
                 if (errorRedirectFile != null) {
                     new File(errorRedirectFile).createNewFile();
                 }
-
                 continue;
             }
 
@@ -268,7 +279,9 @@ public class Main {
                         : ProcessBuilder.Redirect.INHERIT);
 
                 pb.redirectError(errorRedirectFile != null
-                        ? ProcessBuilder.Redirect.to(new File(errorRedirectFile))
+                        ? (appendError
+                                ? ProcessBuilder.Redirect.appendTo(new File(errorRedirectFile))
+                                : ProcessBuilder.Redirect.to(new File(errorRedirectFile)))
                         : ProcessBuilder.Redirect.INHERIT);
 
                 pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
