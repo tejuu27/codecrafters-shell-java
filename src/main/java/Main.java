@@ -240,21 +240,19 @@ public class Main {
 
                 ProcessBuilder pb = new ProcessBuilder(command);
                 pb.directory(new File(cwd));
-                if (redirectFile != null) {
-                    pb.redirectOutput(new File(redirectFile));
-                }
 
-                if (errorRedirectFile != null) {
-                    pb.redirectError(new File(errorRedirectFile));
-                }
+                pb.redirectOutput(redirectFile != null
+                        ? ProcessBuilder.Redirect.to(new File(redirectFile))
+                        : ProcessBuilder.Redirect.INHERIT);
 
-                if (redirectFile == null && errorRedirectFile == null) {
-                    pb.inheritIO();
-                }
+                pb.redirectError(errorRedirectFile != null
+                        ? ProcessBuilder.Redirect.to(new File(errorRedirectFile))
+                        : ProcessBuilder.Redirect.INHERIT);
+
+                pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
 
                 Process process = pb.start();
                 process.waitFor();
-
             } else {
                 System.out.println(input + ": command not found");
             }
