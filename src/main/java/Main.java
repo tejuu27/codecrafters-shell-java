@@ -18,8 +18,8 @@ public class Main {
     }
 
     private static void reapJobs() {
-        int last = backgroundJobs.size() - 1;
         List<Job> toRemove = new ArrayList<>();
+        int last = backgroundJobs.size() - 1;
 
         for (int i = 0; i < backgroundJobs.size(); i++) {
             Job job = backgroundJobs.get(i);
@@ -251,16 +251,24 @@ public class Main {
                 continue;
             }
             if (cmd.equals("jobs")) {
-                reapJobs(); 
                 int last = backgroundJobs.size() - 1;
+                List<Job> toRemove = new ArrayList<>();
+
                 for (int i = 0; i < backgroundJobs.size(); i++) {
                     Job job = backgroundJobs.get(i);
                     char marker = (i == last) ? '+' : (i == last - 1) ? '-' : ' ';
-                    System.out.printf("[%d]%c  %-24s%s &%n", job.number, marker, "Running", job.command);
+
+                    if (!job.process.isAlive()) {
+                        System.out.printf("[%d]%c  %-24s%s%n", job.number, marker, "Done", job.command);
+                        toRemove.add(job);
+                    } else {
+                        System.out.printf("[%d]%c  %-24s%s &%n", job.number, marker, "Running", job.command);
+                    }
                 }
+
+                backgroundJobs.removeAll(toRemove);
                 continue;
             }
-
             if (cmd.equals("type")) {
                 if (parts.size() < 2)
                     continue;
