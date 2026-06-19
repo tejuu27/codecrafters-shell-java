@@ -131,6 +131,51 @@ public class Main {
         return segments;
     }
 
+    private static boolean isBuiltin(String cmd) {
+        return cmd.equals("echo") || cmd.equals("pwd") || cmd.equals("cd")
+                || cmd.equals("type") || cmd.equals("exit") || cmd.equals("jobs");
+    }
+
+    private static void runBuiltinToStream(List<String> seg, java.io.PrintStream out, String cwd) {
+        String cmd = seg.get(0);
+
+        if (cmd.equals("echo")) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 1; i < seg.size(); i++) {
+                if (i > 1)
+                    sb.append(" ");
+                sb.append(seg.get(i));
+            }
+            out.println(sb);
+
+        } else if (cmd.equals("pwd")) {
+            out.println(cwd);
+
+        } else if (cmd.equals("type")) {
+            if (seg.size() < 2)
+                return;
+            String name = seg.get(1);
+            if (isBuiltin(name)) {
+                out.println(name + " is a shell builtin");
+            } else {
+                String pathEnv = System.getenv("PATH");
+                if (pathEnv == null)
+                    pathEnv = "";
+                boolean found = false;
+                for (String dir : pathEnv.split(File.pathSeparator)) {
+                    File file = new File(dir, name);
+                    if (file.exists() && file.canExecute()) {
+                        out.println(name + " is " + file.getAbsolutePath());
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found)
+                    out.println(name + ": not found");
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
 
         Scanner sc = new Scanner(System.in);
@@ -210,45 +255,106 @@ public class Main {
             List<List<String>> pipelineSegments = splitOnPipe(parts);
 
             if (pipelineSegments.size() > 1) {
-                List<ProcessBuilder> builders = new ArrayList<>();
+                int n = pipelineSegments.size();
 
-                for (int s = 0; s < pipelineSegments.size(); s++) {
-                    List<String> segment = pipelineSegments.get(s);
+               
+                java.io.PipedInputStream[] readers = new java.io.PipedInputStream[n - 1];
+                java.io.PipedOutputStream[] writers = new java.io.PipedOutputStream[n - 1];
+                for (int i = 0; i < n - 1; i++) {
+                    readers[i] = new java.io.PipedInputStream(65536);
+                    writers[i] = new java.io.PipedOutputStream(readers[i]);
+                }
+
+                List<Thread> threads = new ArrayList<>();
+                List<Process> processes = new ArrayList<>();
+                final String finalCwd = cwd;
+
+                for (int s = 0; s < n; s++) {
+                    List<String> seg = pipelineSegments.get(s);
                     boolean isFirst = (s == 0);
-                    boolean isLast = (s == pipelineSegments.size() - 1);
+                    boolean isLast = (s == n - 1);
+                    String segCmd = seg.get(0);
 
-                    ProcessBuilder pb = new ProcessBuilder(segment);
-                    pb.directory(new File(cwd));
+                    if (isBuiltin(segCmd)) {
+                        final int fs = s;
+                        final List<String> fseg = seg;
+                        Thread t = new Thread(() -> {
+                            try {
+                                java.io.OutputStream fout = isLast ? System.out : writers[fs];
+                                java.io.PrintStream ps = new java.io.PrintStream(fout);
+                                runBuiltinToStream(fseg, ps, finalCwd);
+                                ps.flush();
+                                if (!isLast)
+                                    writers[fs].close();
+                            } catch (Exception e) {
+                                 }
+                        });
+                        threads.add(t);
+                        t.start();
 
-                    if (isFirst) {
-                        pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                     } else {
-                        pb.redirectInput(ProcessBuilder.Redirect.PIPE);
-                    }
+                        ProcessBuilder pb = new ProcessBuilder(seg);
+                        pb.directory(new File(cwd));
 
-                    if (!isLast) {
-                        pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
-                    } else {
-                        pb.redirectOutput(redirectFile != null
-                                ? (appendOutput
-                                        ? ProcessBuilder.Redirect.appendTo(new File(redirectFile))
-                                        : ProcessBuilder.Redirect.to(new File(redirectFile)))
+                        pb.redirectInput(isFirst
+                                ? ProcessBuilder.Redirect.INHERIT
+                                : ProcessBuilder.Redirect.PIPE);
+
+                        if (isLast) {
+                            pb.redirectOutput(redirectFile != null
+                                    ? (appendOutput
+                                            ? ProcessBuilder.Redirect.appendTo(new File(redirectFile))
+                                            : ProcessBuilder.Redirect.to(new File(redirectFile)))
+                                    : ProcessBuilder.Redirect.INHERIT);
+                        } else {
+                            pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
+                        }
+
+                        pb.redirectError(errorRedirectFile != null
+                                ? (appendError
+                                        ? ProcessBuilder.Redirect.appendTo(new File(errorRedirectFile))
+                                        : ProcessBuilder.Redirect.to(new File(errorRedirectFile)))
                                 : ProcessBuilder.Redirect.INHERIT);
+
+                        Process p = pb.start();
+                        processes.add(p);
+
+                        
+                        if (!isFirst) {
+                            final java.io.InputStream src = readers[s - 1];
+                            final java.io.OutputStream dst = p.getOutputStream();
+                            Thread feeder = new Thread(() -> {
+                                try {
+                                    src.transferTo(dst);
+                                    dst.close();
+                                } catch (Exception e) {
+                                    }
+                            });
+                            feeder.setDaemon(true);
+                            feeder.start();
+                        }
+
+                    
+                        if (!isLast) {
+                            final java.io.InputStream src = p.getInputStream();
+                            final java.io.OutputStream dst = writers[s];
+                            Thread feeder = new Thread(() -> {
+                                try {
+                                    src.transferTo(dst);
+                                    dst.close();
+                                } catch (Exception e) {
+                                     }
+                            });
+                            feeder.setDaemon(true);
+                            feeder.start();
+                        }
                     }
-
-                    pb.redirectError(errorRedirectFile != null
-                            ? (appendError
-                                    ? ProcessBuilder.Redirect.appendTo(new File(errorRedirectFile))
-                                    : ProcessBuilder.Redirect.to(new File(errorRedirectFile)))
-                            : ProcessBuilder.Redirect.INHERIT);
-
-                    builders.add(pb);
                 }
 
-                List<Process> processes = ProcessBuilder.startPipeline(builders);
-                for (Process p : processes) {
+                for (Thread t : threads)
+                    t.join();
+                for (Process p : processes)
                     p.waitFor();
-                }
                 continue;
             }
 
