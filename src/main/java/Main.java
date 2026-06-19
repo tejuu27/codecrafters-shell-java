@@ -257,7 +257,6 @@ public class Main {
             if (pipelineSegments.size() > 1) {
                 int n = pipelineSegments.size();
 
-               
                 java.io.PipedInputStream[] readers = new java.io.PipedInputStream[n - 1];
                 java.io.PipedOutputStream[] writers = new java.io.PipedOutputStream[n - 1];
                 for (int i = 0; i < n - 1; i++) {
@@ -287,7 +286,7 @@ public class Main {
                                 if (!isLast)
                                     writers[fs].close();
                             } catch (Exception e) {
-                                 }
+                            }
                         });
                         threads.add(t);
                         t.start();
@@ -319,7 +318,6 @@ public class Main {
                         Process p = pb.start();
                         processes.add(p);
 
-                        
                         if (!isFirst) {
                             final java.io.InputStream src = readers[s - 1];
                             final java.io.OutputStream dst = p.getOutputStream();
@@ -328,13 +326,12 @@ public class Main {
                                     src.transferTo(dst);
                                     dst.close();
                                 } catch (Exception e) {
-                                    }
+                                }
                             });
                             feeder.setDaemon(true);
                             feeder.start();
                         }
 
-                    
                         if (!isLast) {
                             final java.io.InputStream src = p.getInputStream();
                             final java.io.OutputStream dst = writers[s];
@@ -343,7 +340,7 @@ public class Main {
                                     src.transferTo(dst);
                                     dst.close();
                                 } catch (Exception e) {
-                                     }
+                                }
                             });
                             feeder.setDaemon(true);
                             feeder.start();
@@ -353,8 +350,17 @@ public class Main {
 
                 for (Thread t : threads)
                     t.join();
-                for (Process p : processes)
-                    p.waitFor();
+
+                if (!processes.isEmpty()) {
+                    processes.get(processes.size() - 1).waitFor();
+
+                    for (int i = 0; i < processes.size() - 1; i++) {
+                        if (processes.get(i).isAlive()) {
+                            processes.get(i).destroyForcibly();
+                        }
+                        processes.get(i).waitFor();
+                    }
+                }
                 continue;
             }
 
