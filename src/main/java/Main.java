@@ -111,6 +111,26 @@ public class Main {
         return tokens;
     }
 
+    private static List<List<String>> splitOnPipe(List<String> parts) {
+        List<List<String>> segments = new ArrayList<>();
+        List<String> current = new ArrayList<>();
+
+        for (String token : parts) {
+            if (token.equals("|")) {
+                if (!current.isEmpty()) {
+                    segments.add(current);
+                    current = new ArrayList<>();
+                }
+            } else {
+                current.add(token);
+            }
+        }
+        if (!current.isEmpty()) {
+            segments.add(current);
+        }
+        return segments;
+    }
+
     public static void main(String[] args) throws Exception {
 
         Scanner sc = new Scanner(System.in);
@@ -186,6 +206,44 @@ public class Main {
 
                     break;
                 }
+            }
+            List<List<String>> pipelineSegments = splitOnPipe(parts);
+
+            if (pipelineSegments.size() > 1) {
+                List<ProcessBuilder> builders = new ArrayList<>();
+
+                for (int s = 0; s < pipelineSegments.size(); s++) {
+                    List<String> segment = pipelineSegments.get(s);
+                    boolean isLast = (s == pipelineSegments.size() - 1);
+
+                    ProcessBuilder pb = new ProcessBuilder(segment);
+                    pb.directory(new File(cwd));
+                    pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+
+                    if (!isLast) {
+                        pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
+                    } else {
+                        pb.redirectOutput(redirectFile != null
+                                ? (appendOutput
+                                        ? ProcessBuilder.Redirect.appendTo(new File(redirectFile))
+                                        : ProcessBuilder.Redirect.to(new File(redirectFile)))
+                                : ProcessBuilder.Redirect.INHERIT);
+                    }
+
+                    pb.redirectError(errorRedirectFile != null
+                            ? (appendError
+                                    ? ProcessBuilder.Redirect.appendTo(new File(errorRedirectFile))
+                                    : ProcessBuilder.Redirect.to(new File(errorRedirectFile)))
+                            : ProcessBuilder.Redirect.INHERIT);
+
+                    builders.add(pb);
+                }
+
+                List<Process> processes = ProcessBuilder.startPipeline(builders);
+                for (Process p : processes) {
+                    p.waitFor();
+                }
+                continue;
             }
 
             String cmd = parts.get(0);
