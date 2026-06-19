@@ -17,6 +17,22 @@ public class Main {
         }
     }
 
+    private static void reapJobs() {
+        int last = backgroundJobs.size() - 1;
+        List<Job> toRemove = new ArrayList<>();
+
+        for (int i = 0; i < backgroundJobs.size(); i++) {
+            Job job = backgroundJobs.get(i);
+            if (!job.process.isAlive()) {
+                char marker = (i == last) ? '+' : (i == last - 1) ? '-' : ' ';
+                System.out.printf("[%d]%c  %-24s%s%n", job.number, marker, "Done", job.command);
+                toRemove.add(job);
+            }
+        }
+
+        backgroundJobs.removeAll(toRemove);
+    }
+
     private static List<String> parseInput(String input) {
         List<String> tokens = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -92,6 +108,7 @@ public class Main {
         String cwd = System.getProperty("user.dir");
 
         while (true) {
+            reapJobs();
             System.out.print("$ ");
 
             String input = sc.nextLine().trim();
@@ -234,22 +251,13 @@ public class Main {
                 continue;
             }
             if (cmd.equals("jobs")) {
+                reapJobs(); 
                 int last = backgroundJobs.size() - 1;
-                List<Job> toRemove = new ArrayList<>();
-
                 for (int i = 0; i < backgroundJobs.size(); i++) {
                     Job job = backgroundJobs.get(i);
                     char marker = (i == last) ? '+' : (i == last - 1) ? '-' : ' ';
-
-                    if (!job.process.isAlive()) {
-                        System.out.printf("[%d]%c  %-24s%s%n", job.number, marker, "Done", job.command);
-                        toRemove.add(job);
-                    } else {
-                        System.out.printf("[%d]%c  %-24s%s &%n", job.number, marker, "Running", job.command);
-                    }
+                    System.out.printf("[%d]%c  %-24s%s &%n", job.number, marker, "Running", job.command);
                 }
-
-                backgroundJobs.removeAll(toRemove);
                 continue;
             }
 
