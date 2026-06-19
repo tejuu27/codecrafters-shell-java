@@ -214,11 +214,17 @@ public class Main {
 
                 for (int s = 0; s < pipelineSegments.size(); s++) {
                     List<String> segment = pipelineSegments.get(s);
+                    boolean isFirst = (s == 0);
                     boolean isLast = (s == pipelineSegments.size() - 1);
 
                     ProcessBuilder pb = new ProcessBuilder(segment);
                     pb.directory(new File(cwd));
-                    pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+
+                    if (isFirst) {
+                        pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                    } else {
+                        pb.redirectInput(ProcessBuilder.Redirect.PIPE);
+                    }
 
                     if (!isLast) {
                         pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
