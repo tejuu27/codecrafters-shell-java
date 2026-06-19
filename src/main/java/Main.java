@@ -235,18 +235,21 @@ public class Main {
             }
             if (cmd.equals("jobs")) {
                 int last = backgroundJobs.size() - 1;
+                List<Job> toRemove = new ArrayList<>();
+
                 for (int i = 0; i < backgroundJobs.size(); i++) {
                     Job job = backgroundJobs.get(i);
-                    char marker;
-                    if (i == last) {
-                        marker = '+';
-                    } else if (i == last - 1) {
-                        marker = '-';
+                    char marker = (i == last) ? '+' : (i == last - 1) ? '-' : ' ';
+
+                    if (!job.process.isAlive()) {
+                        System.out.printf("[%d]%c  %-24s%s%n", job.number, marker, "Done", job.command);
+                        toRemove.add(job);
                     } else {
-                        marker = ' ';
+                        System.out.printf("[%d]%c  %-24s%s &%n", job.number, marker, "Running", job.command);
                     }
-                    System.out.printf("[%d]%c  %-24s%s &%n", job.number, marker, "Running", job.command);
                 }
+
+                backgroundJobs.removeAll(toRemove);
                 continue;
             }
 
