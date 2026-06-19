@@ -2,7 +2,6 @@ import java.io.File;
 import java.util.*;
 
 public class Main {
-    private static int jobCounter = 0;
     private static final List<Job> backgroundJobs = new ArrayList<>();
 
     private static class Job {
@@ -15,6 +14,16 @@ public class Main {
             this.process = process;
             this.command = command;
         }
+    }
+
+    private static int nextJobNumber() {
+        if (backgroundJobs.isEmpty()) {
+            return 1;
+        }
+        return backgroundJobs.stream()
+                .mapToInt(j -> j.number)
+                .max()
+                .getAsInt() + 1;
     }
 
     private static void reapJobs() {
@@ -348,9 +357,9 @@ public class Main {
                 Process process = pb.start();
 
                 if (background) {
-                    jobCounter++;
-                    backgroundJobs.add(new Job(jobCounter, process, String.join(" ", command)));
-                    System.out.println("[" + jobCounter + "] " + process.pid());
+                    int jobNumber = nextJobNumber();
+                    backgroundJobs.add(new Job(jobNumber, process, String.join(" ", command)));
+                    System.out.println("[" + jobNumber + "] " + process.pid());
                 } else {
                     process.waitFor();
                 }
